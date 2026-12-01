@@ -1,0 +1,214 @@
+<Window x:Class="MultiFarm.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Multi Farm" Width="1100" Height="680" MinWidth="820" MinHeight="480"
+        Background="{StaticResource Bg}" Foreground="{StaticResource Fg}" FontFamily="Segoe UI" FontSize="13"
+        WindowStartupLocation="CenterScreen">
+    <Window.Resources>
+        <CollectionViewSource x:Key="InstanceView">
+            <CollectionViewSource.GroupDescriptions>
+                <PropertyGroupDescription PropertyName="GroupName"/>
+            </CollectionViewSource.GroupDescriptions>
+        </CollectionViewSource>
+        <ContextMenu x:Key="InstanceMenu">
+            <MenuItem Header="Başlat" Tag="&#xE768;" Click="Launch_Click"/>
+            <MenuItem Header="Modları düzenle" Tag="&#xE70F;" Click="Edit_Click"/>
+            <MenuItem Header="Loglar" Tag="&#xE8A5;" Click="Logs_Click"/>
+            <MenuItem Header="Klasörü aç" Tag="&#xE8B7;" Click="OpenInstanceFolder_Click"/>
+            <Separator/>
+            <MenuItem Header="Kopyala" Tag="&#xE8C8;" Click="Copy_Click"/>
+            <MenuItem Header="Yeniden adlandır" Tag="&#xE8AC;" Click="Rename_Click"/>
+            <MenuItem Header="Grubu değiştir" Tag="&#xE8EC;" Click="Group_Click"/>
+            <Separator/>
+            <MenuItem Header="Sil" Tag="&#xE74D;" Click="Delete_Click"/>
+        </ContextMenu>
+    </Window.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- toolbar -->
+        <Border Background="{StaticResource Panel}" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Padding="10,8">
+            <DockPanel LastChildFill="False">
+                <Button Content="Instance Ekle" Tag="&#xE710;" Style="{StaticResource AccentButton}" Click="AddInstance_Click"/>
+                <Button Content="Nexus'tan İndir" Tag="&#xE774;" Margin="8,0,0,0" Click="Nexus_Click"
+                        ToolTip="Nexus Mods'ta ara ve seçili instance'a kur"/>
+                <Button Content="Dosyadan Ekle" Tag="&#xE896;" Margin="8,0,0,0" Click="AddModToLibrary_Click"
+                        ToolTip=".zip/.7z/.rar dosyasını kütüphaneye ekler (pencereye sürükleyip bırakabilirsiniz)"/>
+                <Button x:Name="FoldersButton" Content="Klasörler" Tag="&#xE8B7;" Margin="8,0,0,0" Click="Folders_Click">
+                    <Button.ContextMenu>
+                        <ContextMenu>
+                            <MenuItem Header="Instance'lar" Tag="&#xE8F1;" Click="OpenInstancesFolder_Click"/>
+                            <MenuItem Header="Mod kütüphanesi" Tag="&#xE74C;" Click="OpenLibraryFolder_Click"/>
+                            <MenuItem Header="Oyun klasörü" Tag="&#xE7FC;" Click="OpenGameFolder_Click"/>
+                            <MenuItem Header="Kayıtlar (Saves)" Tag="&#xE74E;" Click="OpenSavesFolder_Click"/>
+                        </ContextMenu>
+                    </Button.ContextMenu>
+                </Button>
+                <Button Content="Ayarlar" Tag="&#xE713;" Margin="8,0,0,0" Click="Settings_Click"/>
+
+                <Grid DockPanel.Dock="Right" Width="240">
+                    <TextBox x:Name="SearchBox" TextChanged="Search_TextChanged" Padding="30,6,8,6"/>
+                    <TextBlock Text="&#xE721;" FontFamily="{StaticResource Icons}" Foreground="{StaticResource Sub}"
+                               VerticalAlignment="Center" Margin="10,0,0,0" IsHitTestVisible="False"/>
+                    <TextBlock x:Name="SearchHint" Text="Instance ara…" Foreground="{StaticResource Sub}"
+                               VerticalAlignment="Center" Margin="32,0,0,0" IsHitTestVisible="False"/>
+                </Grid>
+            </DockPanel>
+        </Border>
+
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="270"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- instance grid -->
+            <ListBox x:Name="InstanceList" ItemsSource="{Binding Source={StaticResource InstanceView}}"
+                     Padding="10" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                     SelectionChanged="InstanceList_SelectionChanged" MouseDoubleClick="InstanceList_DoubleClick"
+                     KeyDown="InstanceList_KeyDown" VirtualizingPanel.IsVirtualizingWhenGrouping="False">
+                <ListBox.GroupStyle>
+                    <GroupStyle>
+                        <GroupStyle.HeaderTemplate>
+                            <DataTemplate>
+                                <StackPanel Orientation="Horizontal" Margin="6,10,0,4">
+                                    <TextBlock Text="{Binding Name}" Foreground="{StaticResource Sub}" FontWeight="SemiBold"/>
+                                    <Border Height="1" Width="2000" Background="{StaticResource Line}" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </DataTemplate>
+                        </GroupStyle.HeaderTemplate>
+                    </GroupStyle>
+                </ListBox.GroupStyle>
+                <ListBox.ItemsPanel>
+                    <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
+                </ListBox.ItemsPanel>
+                <ListBox.ItemContainerStyle>
+                    <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
+                        <Setter Property="Padding" Value="6"/>
+                        <Setter Property="ContextMenu" Value="{StaticResource InstanceMenu}"/>
+                    </Style>
+                </ListBox.ItemContainerStyle>
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <StackPanel Width="104">
+                            <Grid Width="68" Height="68" HorizontalAlignment="Center">
+                                <Border CornerRadius="14" Background="{Binding Brush}"/>
+                                <TextBlock Text="{Binding Initial}" FontSize="30" FontWeight="Bold" Foreground="White"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                <Border x:Name="runDot" Width="18" Height="18" CornerRadius="9" Background="{StaticResource Accent}"
+                                        BorderBrush="{StaticResource Bg}" BorderThickness="2"
+                                        HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,-4,-4" Visibility="Collapsed">
+                                    <TextBlock Text="&#xE768;" FontFamily="{StaticResource Icons}" FontSize="8" Foreground="White"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                            </Grid>
+                            <TextBlock Text="{Binding Name}" TextAlignment="Center" TextWrapping="Wrap" MaxHeight="36"
+                                       TextTrimming="CharacterEllipsis" Margin="0,6,0,0"/>
+                            <TextBlock Text="{Binding Subtitle}" TextAlignment="Center" FontSize="11" Foreground="{StaticResource Sub}"/>
+                        </StackPanel>
+                        <DataTemplate.Triggers>
+                            <DataTrigger Binding="{Binding IsRunning}" Value="True">
+                                <Setter TargetName="runDot" Property="Visibility" Value="Visible"/>
+                            </DataTrigger>
+                        </DataTemplate.Triggers>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+
+            <StackPanel x:Name="EmptyState" VerticalAlignment="Center" HorizontalAlignment="Center" Visibility="Collapsed">
+                <TextBlock Text="&#xE8F1;" FontFamily="{StaticResource Icons}" FontSize="48" Foreground="{StaticResource Sub}" HorizontalAlignment="Center"/>
+                <TextBlock Text="Henüz instance yok" FontSize="18" Margin="0,12,0,4" HorizontalAlignment="Center"/>
+                <TextBlock Text="Her instance kendi mod listesine sahip ayrı bir oyun profili." Foreground="{StaticResource Sub}" HorizontalAlignment="Center"/>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,16,0,0">
+                    <Button Content="Instance Ekle" Tag="&#xE710;" Style="{StaticResource AccentButton}" Click="AddInstance_Click"/>
+                    <Button x:Name="EmptyImportButton" Content="Eski yöneticiden aktar" Tag="&#xE8B5;" Margin="8,0,0,0" Click="ImportLegacy_Click"/>
+                </StackPanel>
+            </StackPanel>
+
+            <!-- sidebar -->
+            <Border Grid.Column="1" Background="{StaticResource Panel}" BorderBrush="{StaticResource Line}" BorderThickness="1,0,0,0">
+                <Grid>
+                    <TextBlock x:Name="NoSelection" Text="Bir instance seçin" Foreground="{StaticResource Sub}"
+                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    <ScrollViewer x:Name="Sidebar" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
+                        <StackPanel Margin="16">
+                            <Grid Width="96" Height="96" HorizontalAlignment="Center">
+                                <Border CornerRadius="20" Background="{Binding Brush}"/>
+                                <TextBlock Text="{Binding Initial}" FontSize="44" FontWeight="Bold" Foreground="White"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Grid>
+                            <TextBlock Text="{Binding Name}" FontSize="18" FontWeight="SemiBold" TextAlignment="Center"
+                                       TextWrapping="Wrap" Margin="0,12,0,2"/>
+                            <TextBlock Text="{Binding GroupName}" Foreground="{StaticResource Sub}" TextAlignment="Center"/>
+
+                            <Border Background="{StaticResource Panel2}" CornerRadius="8" Padding="12,8" Margin="0,14,0,14">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition/><RowDefinition/><RowDefinition/>
+                                    </Grid.RowDefinitions>
+                                    <TextBlock Text="Etkin mod" Foreground="{StaticResource Sub}"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding ModCount}" TextAlignment="Right"/>
+                                    <TextBlock Grid.Row="1" Text="Oynama süresi" Foreground="{StaticResource Sub}" Margin="0,4,0,0"/>
+                                    <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding PlayTimeText}" TextAlignment="Right" Margin="0,4,0,0"/>
+                                    <TextBlock Grid.Row="2" Text="Son oynama" Foreground="{StaticResource Sub}" Margin="0,4,0,0"/>
+                                    <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding LastPlayedText}" TextAlignment="Right" Margin="0,4,0,0"/>
+                                </Grid>
+                            </Border>
+
+                            <Button x:Name="LaunchButton" Content="Başlat" Tag="&#xE768;" Style="{StaticResource AccentButton}"
+                                    Padding="12,11" FontSize="15" Click="Launch_Click"/>
+                            <Button x:Name="StopButton" Content="Oyunu Kapat" Tag="&#xE71A;" Style="{StaticResource DangerButton}"
+                                    Padding="12,11" FontSize="15" Click="Stop_Click" Visibility="Collapsed"/>
+
+                            <StackPanel Margin="0,12,0,0">
+                                <Button Content="Modları düzenle" Tag="&#xE70F;" Style="{StaticResource FlatButton}" Click="Edit_Click"/>
+                                <Button Content="Loglar" Tag="&#xE8A5;" Style="{StaticResource FlatButton}" Click="Logs_Click"/>
+                                <Button Content="Klasörü aç" Tag="&#xE8B7;" Style="{StaticResource FlatButton}" Click="OpenInstanceFolder_Click"/>
+                                <Button Content="Kopyala" Tag="&#xE8C8;" Style="{StaticResource FlatButton}" Click="Copy_Click"/>
+                                <Button Content="Yeniden adlandır" Tag="&#xE8AC;" Style="{StaticResource FlatButton}" Click="Rename_Click"/>
+                                <Button Content="Grubu değiştir" Tag="&#xE8EC;" Style="{StaticResource FlatButton}" Click="Group_Click"/>
+                                <Button Content="Sil" Tag="&#xE74D;" Style="{StaticResource FlatButton}" Foreground="#E57373" Click="Delete_Click"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!-- status bar -->
+        <Border Grid.Row="2" Background="{StaticResource Panel}" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="12,5">
+            <DockPanel>
+                <TextBlock x:Name="TotalPlayText" DockPanel.Dock="Right" Foreground="{StaticResource Sub}" FontSize="12"/>
+                <TextBlock x:Name="StatusText" Foreground="{StaticResource Sub}" FontSize="12" TextTrimming="CharacterEllipsis"/>
+            </DockPanel>
+        </Border>
+
+        <!-- busy overlay -->
+        <Grid x:Name="BusyOverlay" Grid.RowSpan="3" Background="#B0000000" Visibility="Collapsed">
+            <Border Background="{StaticResource Panel}" CornerRadius="10" Padding="28,20" HorizontalAlignment="Center" VerticalAlignment="Center" MinWidth="320">
+                <StackPanel>
+                    <TextBlock Text="Lütfen bekleyin…" FontSize="15" FontWeight="SemiBold"/>
+                    <TextBlock x:Name="BusyText" Foreground="{StaticResource Sub}" Margin="0,8,0,0" TextTrimming="CharacterEllipsis" MaxWidth="420"/>
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <!-- drop overlay -->
+        <Border x:Name="DropOverlay" Grid.RowSpan="3" Background="#CC1B1C1F" BorderBrush="{StaticResource Accent}" BorderThickness="3"
+                Margin="8" CornerRadius="10" Visibility="Collapsed" IsHitTestVisible="False">
+            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                <TextBlock Text="&#xE896;" FontFamily="{StaticResource Icons}" FontSize="48" HorizontalAlignment="Center" Foreground="{StaticResource Accent}"/>
+                <TextBlock x:Name="DropText" Text="Modu kütüphaneye eklemek için bırakın" FontSize="18" Margin="0,12,0,0"/>
+            </StackPanel>
+        </Border>
+    </Grid>
+</Window>
