@@ -75,7 +75,7 @@ public class NexusBrowserWindow : Window
     }
 
     private void SetHint() =>
-        _status.Text = (_caption != null ? _caption + "\n" : "") + "Nexus hesabınıza giriş yapın (ilk seferde), sonra \"Slow download\" düğmesine basın — " +
+        _status.Text = (_caption != null ? _caption + "\n" : "") + "Nexus hesabınıza giriş yapın (ilk seferde), sonra yeşil çerçeveli \"Slow download\" düğmesine basın — " +
                        "dosya otomatik olarak indirilip kurulacak. Tarayıcıya çıkmanız gerekmez.";
 
     private async Task Init()
@@ -108,8 +108,38 @@ public class NexusBrowserWindow : Window
             e.Handled = true;
         };
         core.DownloadStarting += OnDownloadStarting;
+        core.NavigationCompleted += async (_, _) =>
+        {
+            try { await core.ExecuteScriptAsync(HighlightScript); } catch { }
+        };
         core.Navigate(_startUrl);
     }
+
+    /// <summary>
+    /// Scrolls the "Slow download" button into view and outlines it so the user can find it at once.
+    /// It never clicks — Nexus requires free users to start the download themselves.
+    /// </summary>
+    private const string HighlightScript = """
+        (function () {
+          if (window.__mfHighlight) return; window.__mfHighlight = true;
+          var css = document.createElement('style');
+          css.textContent = '@keyframes mfPulse{0%,100%{box-shadow:0 0 0 4px #5DAE48,0 0 18px 6px rgba(93,174,72,.8)}50%{box-shadow:0 0 0 4px #5DAE48,0 0 4px 1px rgba(93,174,72,.3)}}' +
+                            '.mf-target{animation:mfPulse 1.2s ease-in-out infinite!important;border-radius:6px!important;position:relative;z-index:9999}';
+          document.head.appendChild(css);
+          var tries = 0;
+          var timer = setInterval(function () {
+            tries++;
+            var els = Array.from(document.querySelectorAll('button, a, span'));
+            var btn = els.find(function (e) { return /slow\s*download/i.test(e.textContent || '') && e.offsetParent !== null; });
+            if (btn) {
+              var target = btn.closest('button, a') || btn;
+              target.classList.add('mf-target');
+              target.scrollIntoView({ block: 'center', behavior: 'smooth' });
+              clearInterval(timer);
+            } else if (tries > 40) clearInterval(timer);
+          }, 250);
+        })();
+        """;
 
     private static bool IsNxm(string? uri) => uri?.StartsWith("nxm://", StringComparison.OrdinalIgnoreCase) == true;
 
